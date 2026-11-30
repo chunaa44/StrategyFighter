@@ -1,5 +1,7 @@
 extends Control
 
+@onready var how_to_button = $Center/Card/Box/HowToButton
+@onready var how_to_play = $HowToPlay
 @onready var host_button = $Center/Card/Box/HostButton
 @onready var ip_edit = $Center/Card/Box/IpEdit
 @onready var join_button = $Center/Card/Box/JoinButton
@@ -8,6 +10,7 @@ extends Control
 
 
 func _ready():
+	how_to_button.pressed.connect(how_to_play.open)
 	host_button.pressed.connect(on_host_pressed)
 	join_button.pressed.connect(on_join_pressed)
 	local_button.pressed.connect(on_local_pressed)

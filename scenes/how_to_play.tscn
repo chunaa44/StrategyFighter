@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://ccdiho37n24uk"]
+
+[ext_resource type="Script" uid="uid://dm67h06blk4kf" path="res://scripts/how_to_play.gd" id="1_d4i75"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_88ieg"]
+bg_color = Color(0.16470589, 0.16470589, 0.22745098, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.8509804, 0.8509804, 0.9019608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+expand_margin_left = 32.0
+expand_margin_top = 32.0
+expand_margin_right = 32.0
+expand_margin_bottom = 32.0
+
+[node name="HowToPlay" type="Control" unique_id=220971297]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_d4i75")
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1167633614]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.29411766)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=47399157]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center" unique_id=1871848551]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_88ieg")
+
+[node name="Box" type="VBoxContainer" parent="Center/Card" unique_id=2063556114]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Center/Card/Box" unique_id=389122058]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9490196, 0.7490196, 0.2, 1)
+theme_override_font_sizes/font_size = 24
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+
+[node name="RulesLabel" type="RichTextLabel" parent="Center/Card/Box" unique_id=860759250]
+custom_minimum_size = Vector2(840, 460)
+layout_mode = 2
+theme_override_constants/line_separation = 8
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="Center/Card/Box" unique_id=1398231747]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Close"
