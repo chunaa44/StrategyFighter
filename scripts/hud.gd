@@ -38,9 +38,9 @@ func refresh(fighter1, fighter2):
 
 
 func refresh_storm(storm):
-	var text = "Final ring"
+	var text = "Storm: final size"
 	if not storm.is_final_stage():
-		text = "Ring closes in " + str(storm.ticks_until_close())
+		text = "Storm grows in " + str(storm.ticks_until_close())
 	storm_label.text = text
 
 
@@ -59,33 +59,65 @@ func clear_log():
 
 # a disguised rush shows no numbers, the length would reveal which of the two it is
 # between ticks the phase belongs to the tick that has not played yet and is marked as next
-# stun shows the ticks still to play, so the last stun tick reads 0
+# the ticks left count the ticks still to play, 0 means the fighter is free after the current one
 func status_text(title, fighter):
 	var text = title + "\n"
-	if fighter.hitstun_ticks > 0:
-		return text + "Stunned " + str(fighter.hitstun_ticks)
-	if fighter.stunned:
-		return text + "Stunned 0"
+	if fighter.is_hurt():
+		return text + "Stunned\n" + ready_text(fighter.hitstun_ticks)
 	if fighter.current_action == "none":
-		return text + "Free"
+		return text + "Ready"
 
-	if fighter.is_disguised():
-		text += "Rush ?/?\n"
+	var disguised = fighter.is_disguised()
+	if disguised:
+		text += "Dash or\nLunge?\n"
 	else:
-		text += fighter.current_action + " " + str(fighter.action_tick) + "/" + str(Actions.total_ticks(fighter.current_action)) + "\n"
+		text += fighter.current_action + "\n"
 
 	if not fighter.playing:
 		text += "Next:\n"
-	return text + fighter.phase_name()
+	text += phase_word(fighter)
+
+	if not disguised:
+		text += "\n" + ready_text(fighter.ticks_until_free())
+	return text
 
 
-# frame advantage from the point of view of the player choosing
-# positive means that player can start the next action that many ticks before the opponent
+func ready_text(ticks_left):
+	if ticks_left <= 0:
+		return "Ready next"
+	return "Ready in " + str(ticks_left)
+
+
+# plain wording for the phase of the shown tick
+func phase_word(fighter):
+	var phase = fighter.phase_name()
+	if phase == "Startup":
+		return "Winding up"
+	if phase == "Recovery":
+		return "Recovering"
+
+	var action = fighter.current_action
+	if action == "Block":
+		return "Guarding"
+	if action == "Hold":
+		return "Holding"
+	if action == "Move" or action == "Dash":
+		return "Moving"
+	return "Attacking"
+
+
+func ticks_text(count):
+	if count == 1:
+		return "1 tick"
+	return str(count) + " ticks"
+
+
+# which player can act first, from the point of view of the player choosing
 # a disguised rush hides it, the length would reveal which of the two it is
 func show_advantage(player_number, fighter1, fighter2):
 	advantage_label.add_theme_color_override("font_color", Actions.PLAYER_COLORS[player_number - 1])
 	if fighter1.is_disguised() or fighter2.is_disguised():
-		advantage_label.text = "Frame advantage: ?"
+		advantage_label.text = "Timing unknown"
 		return
 
 	var mine = fighter1
@@ -95,10 +127,12 @@ func show_advantage(player_number, fighter1, fighter2):
 		theirs = fighter1
 
 	var advantage = theirs.ticks_until_free() - mine.ticks_until_free()
-	var advantage_text = str(advantage)
 	if advantage > 0:
-		advantage_text = "+" + advantage_text
-	advantage_label.text = "Frame advantage: " + advantage_text
+		advantage_label.text = "You act " + ticks_text(advantage) + " sooner"
+	elif advantage < 0:
+		advantage_label.text = "They act " + ticks_text(-advantage) + " sooner"
+	else:
+		advantage_label.text = "You both act together"
 
 
 func clear_advantage():

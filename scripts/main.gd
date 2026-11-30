@@ -155,7 +155,7 @@ func resolve_tick():
 
 	# the label holds two lines, attack results come before a clash
 	if clashed and tick_log.size() < 2:
-		tick_log.push_front("Paths clashed")
+		tick_log.push_front("Paths crossed, both stop")
 	hud.show_log(tick_log)
 
 
@@ -294,10 +294,10 @@ func describe_result(attacker_title, defender_title, attacker, defender, result)
 	if result == "whiff":
 		return attack + " missed"
 	if result == "beaten":
-		return attack + " was beaten"
+		return attack + " lost to strike"
 	if result == "blocked":
 		var reflected = mini(Actions.DATA[action]["reflect"], attacker.hp)
-		return attack + " reflected -" + str(reflected)
+		return attack + " was blocked, -" + str(reflected)
 
 	var lost = mini(Actions.DATA[action]["damage"], defender.hp)
 	if action == "Grab" and defender.is_guarding():
