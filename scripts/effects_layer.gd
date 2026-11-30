@@ -27,34 +27,29 @@ const PREVIEW_FILL = 0.18
 const PREVIEW_LINE = 0.55
 const PREVIEW_PULSE_SPEED = 6.0
 
-const DAMAGE_FONT = preload("res://assets/fonts/PressStart2P-Regular.ttf")
-const HIT_TEXT_COLOR = Color(1.0, 1.0, 1.0)
-const HIT_TEXT_SIZE = 24
-const STORM_TEXT_COLOR = Color(1.0, 0.7, 0.65)
-const STORM_TEXT_SIZE = 16
-const TEXT_OUTLINE_COLOR = Color(0.05, 0.05, 0.08)
-const TEXT_OUTLINE = 2
+const POPUP_FONT = preload("res://assets/fonts/PressStart2P-Regular.ttf")
+const POPUP_SIZE = 16
+const POPUP_PAD_X = 4.0
+const POPUP_PAD_Y = 2.0
+const POPUP_BORDER = 2.0
+const POPUP_NOTCH = 4.0
+# space between stacked badges, and the height of the pointer touching the tile
+const POPUP_GAP = 2.0
+const POPUP_POINTER = 4.0
+const POPUP_POINTER_HALF_WIDTH = 4.0
+# how much darker than its border the fill of a badge is
+const POPUP_FILL_DARKEN = 0.75
+# seconds the storm number stays hidden at the start of every tick, so each tick reads as a new hit
+const STORM_BLINK_TIME = 0.15
 
-const HIT_WORD_COLOR = Color(1.0, 1.0, 1.0)
+const HIT_WORD_COLOR = Color(1.0, 0.35, 0.3)
 const BLOCK_WORD_COLOR = Color(0.3, 0.8, 1.0)
 const BREAK_WORD_COLOR = Color(1.0, 0.65, 0.1)
 const MISS_WORD_COLOR = Color(0.75, 0.75, 0.82)
+const DAMAGE_COLOR = Color(1.0, 0.85, 0.25)
+const STORM_DAMAGE_COLOR = Color(1.0, 0.25, 0.2)
 
-# result words are small badges: border, notched corners, a darker strip along the bottom
-const WORD_SIZE = 16
-const WORD_PAD_X = 4.0
-const WORD_PAD_Y = 2.0
-const WORD_BORDER = 2.0
-const WORD_NOTCH = 4.0
-const WORD_BEVEL = 2.0
-const WORD_BEVEL_DARKEN = 0.3
-# seconds a word stays, it drops into place first and only fades at the end
-const WORD_LIFETIME = 1.5
-const WORD_FADE_START = 0.6
-const WORD_POP = 10.0
-const WORD_POP_TIME = 0.12
-
-# rows of the text stack inside a tile, top to bottom
+# order of the badges above a tile, nearest to the tile first
 const LAYER_WORD = 0
 const LAYER_HIT = 1
 const LAYER_STORM = 2
@@ -69,8 +64,8 @@ var preview = []
 var preview_time = 0.0
 # the fighter whose current action the preview would replace
 var replaced_fighter = null
-# damage numbers stay until the next tick, so they are still there while picking, result words fade on their own
-var damage_texts = []
+# badges stay until the next tick starts, so the last result is still readable while picking
+var popups = []
 
 @onready var board = $"../Board"
 @onready var fighter1 = $"../Fighter1"
@@ -95,13 +90,13 @@ func clear_preview():
 
 
 func clear_damage():
-	damage_texts.clear()
+	popups.clear()
 
 
 func _process(delta):
 	preview_time += delta
-	for text in damage_texts:
-		text["age"] += delta
+	for popup in popups:
+		popup["age"] += delta
 	queue_redraw()
 
 
@@ -139,24 +134,24 @@ func show_guard(fighter):
 		add_guard_mark(fighter.grid_position, fighter.aim, BLUE_COLOR)
 
 
-# baseline, plate and box are filled in by layout_texts every frame
-# a word is a text that drifts is false for numbers, true for words
-func add_floating_text(tile, text, color, font_size, layer, is_word = false):
-	damage_texts.append({"tile": tile, "text": text, "color": color, "size": font_size, "layer": layer, "is_word": is_word, "age": 0.0, "baseline": 0.0, "plate": Rect2(), "box": Rect2()})
+# plate, pointer and layout are filled in by layout_popups every frame
+# a badge with a hidden time is not drawn until that many seconds have passed
+func add_popup(tile, text, color, layer, hidden_time = 0.0):
+	popups.append({"tile": tile, "text": text, "color": color, "layer": layer, "hidden_time": hidden_time, "age": 0.0, "plate": Rect2(), "pointer": false})
 
 
 func show_hit_damage(tile, amount):
-	add_floating_text(tile, "-" + str(amount), HIT_TEXT_COLOR, HIT_TEXT_SIZE, LAYER_HIT)
+	add_popup(tile, "-" + str(amount), DAMAGE_COLOR, LAYER_HIT)
 
 
-# smaller than a hit and stacked below it, both can happen on one tile in the same tick
+# blinks at the start of every tick to show the damage keeps coming while the fighter stays in the storm
 func show_storm_damage(tile, amount):
-	add_floating_text(tile, "-" + str(amount), STORM_TEXT_COLOR, STORM_TEXT_SIZE, LAYER_STORM)
+	add_popup(tile, "-" + str(amount), STORM_DAMAGE_COLOR, LAYER_STORM, STORM_BLINK_TIME)
 
 
-# a short word on a badge, kept to 5 letters so it fits the tile width
+# a short word, kept to 5 letters so the badge is never wider than a tile
 func show_word(tile, word, color):
-	add_floating_text(tile, word, color, WORD_SIZE, LAYER_WORD, true)
+	add_popup(tile, word, color, LAYER_WORD)
 
 
 # the tiles a dash or lunge travelled over on its active tick
@@ -235,7 +230,7 @@ func show_preview(fighter, other, action_name, aim):
 
 
 func _draw():
-	layout_texts()
+	layout_popups()
 	draw_preview()
 
 	for mark in marks:
@@ -250,7 +245,7 @@ func _draw():
 	draw_standing_guard(fighter2)
 	draw_aim(fighter1)
 	draw_aim(fighter2)
-	draw_damage_texts()
+	draw_popups()
 
 
 # between ticks a block that will be up on the next tick stays outlined
@@ -262,127 +257,59 @@ func draw_standing_guard(fighter):
 		draw_guard_sides(fighter.grid_position, fighter.aim, BLUE_COLOR)
 
 
-func fighter_on(tile):
-	if fighter1.grid_position == tile:
-		return fighter1
-	if fighter2.grid_position == tile:
-		return fighter2
-	return null
+# badges of one tile stack upward from its top edge, the nearest layer sits closest to the tile
+# only the lowest badge of a stack gets the pointer
+func layout_popups():
+	var cursors = {}
+	var height = POPUP_SIZE + (POPUP_PAD_Y + POPUP_BORDER) * 2.0
 
-
-# height of the row a text takes in the stack of its tile
-func row_height(text):
-	if text["is_word"]:
-		return text["size"] + (WORD_PAD_Y + WORD_BORDER) * 2.0
-	return text["size"] + TEXT_OUTLINE * 2.0
-
-
-# the texts of one tile never share a row: words on top, hit numbers below them, storm numbers last
-# the stack starts at the top of the tile and moves to the bottom when it would cover the aim pointer
-func layout_texts():
-	var stacks = {}
 	for layer in range(LAYER_COUNT):
-		for text in damage_texts:
-			if text["layer"] != layer:
+		for popup in popups:
+			if popup["layer"] != layer:
 				continue
-			if not stacks.has(text["tile"]):
-				stacks[text["tile"]] = []
-			stacks[text["tile"]].append(text)
 
-	for tile in stacks:
-		place_stack(tile, stacks[tile], false)
-		var fighter = fighter_on(tile)
-		if fighter != null and aim_visible(fighter) and is_covered(tile, aim_points(fighter)):
-			place_stack(tile, stacks[tile], true)
+			var tile = popup["tile"]
+			var tile_origin = board.tile_to_pixel(tile)
+			var first = not cursors.has(tile)
+			if first:
+				cursors[tile] = tile_origin.y - POPUP_POINTER
 
+			var text_width = POPUP_FONT.get_string_size(popup["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, POPUP_SIZE).x
+			var width = text_width + (POPUP_PAD_X + POPUP_BORDER) * 2.0
+			var left = tile_origin.x + (board.TILE_SIZE - width) / 2.0
+			var top = cursors[tile] - height
 
-# sets the baseline inside the tile, the badge of a word and the screen box of every text in the stack
-# the box of a word also covers the way it drops in
-func place_stack(tile, stack, from_bottom):
-	var total = 0.0
-	for text in stack:
-		total += row_height(text)
-
-	var cursor = 0.0
-	if from_bottom:
-		cursor = board.TILE_SIZE - total
-
-	var tile_origin = board.tile_to_pixel(tile)
-	for text in stack:
-		var height = row_height(text)
-		var width = DAMAGE_FONT.get_string_size(text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, text["size"]).x
-
-		if text["is_word"]:
-			var plate_width = width + (WORD_PAD_X + WORD_BORDER) * 2.0
-			var plate_left = tile_origin.x + (board.TILE_SIZE - plate_width) / 2.0
-			var plate = Rect2(plate_left, tile_origin.y + cursor, plate_width, height)
-			text["plate"] = plate
-			text["baseline"] = cursor + WORD_BORDER + WORD_PAD_Y + text["size"]
-			var box = plate
-			box.position.y -= WORD_POP
-			box.size.y += WORD_POP
-			text["box"] = box
-		else:
-			var left = tile_origin.x + (board.TILE_SIZE - width) / 2.0 - TEXT_OUTLINE
-			text["baseline"] = cursor + TEXT_OUTLINE + text["size"]
-			text["box"] = Rect2(left, tile_origin.y + cursor, width + TEXT_OUTLINE * 2.0, height)
-
-		cursor += height
+			popup["plate"] = Rect2(left, top, width, height)
+			popup["pointer"] = first
+			cursors[tile] = top - POPUP_GAP
 
 
-# true when a text of the tile that is still visible sits where the points are
-func is_covered(tile, points):
-	var bounds = Rect2(points[0], Vector2.ZERO)
-	for point in points:
-		bounds = bounds.expand(point)
-	for text in damage_texts:
-		if text["tile"] != tile or is_faded(text):
+func draw_popups():
+	for popup in popups:
+		if popup["age"] < popup["hidden_time"]:
 			continue
-		if text["box"].intersects(bounds):
-			return true
-	return false
+		draw_popup(popup)
 
 
-func is_faded(text):
-	return text["is_word"] and text["age"] >= WORD_LIFETIME
+# badge with a coloured border and text on a darker fill of the same colour, notched corners
+func draw_popup(popup):
+	var color = popup["color"]
+	var outer = popup["plate"]
+	var inner = outer.grow(-POPUP_BORDER)
 
+	draw_notched(outer, color, POPUP_NOTCH + POPUP_BORDER)
+	draw_notched(inner, color.darkened(POPUP_FILL_DARKEN), POPUP_NOTCH)
 
-func draw_damage_texts():
-	for text in damage_texts:
-		if is_faded(text):
-			continue
-		if text["is_word"]:
-			draw_word(text)
-		else:
-			draw_number(text)
+	if popup["pointer"]:
+		var center_x = outer.position.x + outer.size.x / 2.0
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(center_x - POPUP_POINTER_HALF_WIDTH, outer.end.y),
+			Vector2(center_x + POPUP_POINTER_HALF_WIDTH, outer.end.y),
+			Vector2(center_x, outer.end.y + POPUP_POINTER),
+		]), color)
 
-
-# numbers hold still until the next tick
-func draw_number(text):
-	var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["baseline"])
-	draw_string_outline(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], TEXT_OUTLINE, TEXT_OUTLINE_COLOR)
-	draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], text["color"])
-
-
-# dark text on a badge in the word's colour, drops into place, holds, then fades out
-func draw_word(text):
-	var progress = minf(text["age"] / WORD_LIFETIME, 1.0)
-	var alpha = 1.0 - clampf((progress - WORD_FADE_START) / (1.0 - WORD_FADE_START), 0.0, 1.0)
-	var pop = minf(text["age"] / WORD_POP_TIME, 1.0)
-	var offset = Vector2(0, -WORD_POP * (1.0 - pop))
-
-	var outer = text["plate"]
-	outer.position += offset
-	var inner = outer.grow(-WORD_BORDER)
-	var fill = text["color"]
-
-	draw_notched(outer, Color(TEXT_OUTLINE_COLOR, alpha), WORD_NOTCH + WORD_BORDER)
-	draw_notched(inner, Color(fill, alpha), WORD_NOTCH)
-	var bevel = Rect2(inner.position.x + WORD_NOTCH, inner.end.y - WORD_BEVEL, inner.size.x - WORD_NOTCH * 2.0, WORD_BEVEL)
-	draw_rect(bevel, Color(fill.darkened(WORD_BEVEL_DARKEN), alpha), true)
-
-	var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["baseline"]) + offset
-	draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], Color(TEXT_OUTLINE_COLOR, alpha))
+	var origin = Vector2(outer.position.x, outer.position.y + POPUP_BORDER + POPUP_PAD_Y + POPUP_SIZE)
+	draw_string(POPUP_FONT, origin, popup["text"], HORIZONTAL_ALIGNMENT_CENTER, outer.size.x, POPUP_SIZE, color)
 
 
 # a rectangle with the four corners cut off, drawn as two overlapping rectangles
@@ -408,14 +335,10 @@ func aim_points(fighter):
 
 
 # a pointer on the fighter showing where its action is aimed
-# it is skipped on the rare tick where text still covers it after the stack moved
 func draw_aim(fighter):
 	if not aim_visible(fighter):
 		return
-	var points = aim_points(fighter)
-	if is_covered(fighter.grid_position, points):
-		return
-	draw_colored_polygon(points, AIM_COLOR)
+	draw_colored_polygon(aim_points(fighter), AIM_COLOR)
 
 
 # faint and pulsing so it never reads as something that is happening
@@ -439,7 +362,7 @@ func draw_tiles(tiles, color, fill_alpha = 0.4, line_alpha = 1.0):
 		draw_rect(rect.grow(-3), line, false, 3.0)
 
 
-# a white flash on whoever was hit, the damage number sits on top of it
+# a white flash on whoever was hit
 func draw_burst(tile):
 	draw_rect(tile_rect(tile), Color(1.0, 1.0, 1.0, BURST_FILL), true)
 

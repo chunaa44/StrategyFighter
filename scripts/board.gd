@@ -3,7 +3,7 @@ extends Node2D
 const WIDTH = 9
 const HEIGHT = 5
 const TILE_SIZE = 96
-const OFFSET = Vector2(208, 48)
+const OFFSET = Vector2(208, 56)
 
 
 func is_inside_board(tile):

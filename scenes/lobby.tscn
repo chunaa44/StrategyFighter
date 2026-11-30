@@ -56,6 +56,9 @@ custom_minimum_size = Vector2(400, 56)
 layout_mode = 2
 text = "How to play"
 
+[node name="HSeparator" type="HSeparator" parent="Center/Card/Box" unique_id=398505890]
+layout_mode = 2
+
 [node name="HostButton" type="Button" parent="Center/Card/Box" unique_id=1973612666]
 custom_minimum_size = Vector2(400, 56)
 layout_mode = 2
@@ -67,7 +70,7 @@ custom_minimum_size = Vector2(400, 48)
 layout_mode = 2
 theme_override_colors/font_placeholder_color = Color(0.7019608, 0.7019608, 0.78039217, 1)
 theme_override_font_sizes/font_size = 16
-text = "Host IP, e.g. 192.168.1.5"
+placeholder_text = "Host IP, e.g. 192.168.1.5"
 alignment = 1
 
 [node name="JoinButton" type="Button" parent="Center/Card/Box" unique_id=879073586]
@@ -76,7 +79,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Join online game"
 
-[node name="HSeparator" type="HSeparator" parent="Center/Card/Box" unique_id=398505890]
+[node name="HSeparator2" type="HSeparator" parent="Center/Card/Box" unique_id=1131799383]
 layout_mode = 2
 
 [node name="LocalButton" type="Button" parent="Center/Card/Box" unique_id=251283550]
@@ -94,4 +97,3 @@ horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="HowToPlay" parent="." unique_id=220971297 instance=ExtResource("2_5gu6x")]
-layout_mode = 1
