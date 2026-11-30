@@ -3,9 +3,6 @@ extends Node2D
 signal restart_pressed
 signal help_pressed
 
-# opacity of a result that is more than one tick old
-const OLD_LOG_ALPHA = 0.7
-
 @onready var p1_hp_label = $P1HpLabel
 @onready var p2_hp_label = $P2HpLabel
 @onready var p1_status_label = $P1StatusLabel
@@ -14,7 +11,6 @@ const OLD_LOG_ALPHA = 0.7
 @onready var result_label = $ResultLabel
 @onready var restart_button = $RestartButton
 @onready var storm_label = $StormLabel
-@onready var last_result_label = $LastResultLabel
 @onready var help_button = $HelpButton
 
 
@@ -51,66 +47,26 @@ func refresh_storm(storm):
 	storm_label.text = text
 
 
-# a tick without news keeps the previous result, faded so it reads as old
-func show_log(lines):
-	if lines.is_empty():
-		last_result_label.modulate.a = OLD_LOG_ALPHA
-		return
-	last_result_label.text = "\n".join(lines)
-	last_result_label.modulate.a = 1.0
-
-
-func clear_log():
-	last_result_label.text = ""
-
-
 # a disguised rush shows no numbers, the length would reveal which of the two it is
 # between ticks the phase belongs to the tick that has not played yet and is marked as next
-# the ticks left count the ticks still to play, 0 means the fighter is free after the current one
+# stun shows the ticks still to play, so the last stun tick reads 0
 func status_text(title, fighter):
 	var text = title + "\n"
-	if fighter.is_hurt():
-		return text + "Stunned\n" + ready_text(fighter.hitstun_ticks)
+	if fighter.hitstun_ticks > 0:
+		return text + "Stunned " + str(fighter.hitstun_ticks)
+	if fighter.stunned:
+		return text + "Stunned 0"
 	if fighter.current_action == "none":
-		return text + "Ready"
+		return text + "Free"
 
-	var disguised = fighter.is_disguised()
-	if disguised:
-		text += "Dash or\nLunge?\n"
+	if fighter.is_disguised():
+		text += "Rush ?/?\n"
 	else:
-		text += fighter.current_action + "\n"
+		text += fighter.current_action + " " + str(fighter.action_tick) + "/" + str(Actions.total_ticks(fighter.current_action)) + "\n"
 
 	if not fighter.playing:
 		text += "Next:\n"
-	text += phase_word(fighter)
-
-	if not disguised:
-		text += "\n" + ready_text(fighter.ticks_until_free())
-	return text
-
-
-func ready_text(ticks_left):
-	if ticks_left <= 0:
-		return "Ready next"
-	return "Ready in " + str(ticks_left)
-
-
-# plain wording for the phase of the shown tick
-func phase_word(fighter):
-	var phase = fighter.phase_name()
-	if phase == "Startup":
-		return "Winding up"
-	if phase == "Recovery":
-		return "Recovering"
-
-	var action = fighter.current_action
-	if action == "Block":
-		return "Guarding"
-	if action == "Hold":
-		return "Holding"
-	if action == "Move" or action == "Dash":
-		return "Moving"
-	return "Attacking"
+	return text + fighter.phase_name()
 
 
 func ticks_text(count):

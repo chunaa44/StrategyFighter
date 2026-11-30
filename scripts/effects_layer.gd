@@ -34,6 +34,14 @@ const HIT_TEXT_HEIGHT = 60.0
 const STORM_TEXT_COLOR = Color(1.0, 0.7, 0.65)
 const STORM_TEXT_SIZE = 16
 const STORM_TEXT_HEIGHT = 84.0
+const WORD_SIZE = 16
+const WORD_HEIGHT = 28.0
+const WORD_RISE = 50.0
+const WORD_LIFETIME = 1
+const HIT_WORD_COLOR = Color(1.0, 1.0, 1.0)
+const BLOCK_WORD_COLOR = Color(0.3, 0.8, 1.0)
+const BREAK_WORD_COLOR = Color(1.0, 0.65, 0.1)
+const MISS_WORD_COLOR = Color(0.75, 0.75, 0.82)
 const TEXT_OUTLINE_COLOR = Color(0.05, 0.05, 0.08)
 const TEXT_OUTLINE = 8
 const TEXT_RISE = 16.0
@@ -48,7 +56,7 @@ var preview = []
 var preview_time = 0.0
 # the fighter whose current action the preview would replace
 var replaced_fighter = null
-# damage numbers stay until the next tick, so they are still there while picking
+# damage numbers stay until the next tick, so they are still there while picking, result words fade on their own
 var damage_texts = []
 
 @onready var board = $"../Board"
@@ -118,17 +126,22 @@ func show_guard(fighter):
 		add_guard_mark(fighter.grid_position, fighter.aim, BLUE_COLOR)
 
 
-func add_damage_text(tile, amount, color, font_size, height):
-	damage_texts.append({"tile": tile, "text": "-" + str(amount), "color": color, "size": font_size, "height": height, "age": 0.0})
+func add_floating_text(tile, text, color, font_size, height, drifts = false):
+	damage_texts.append({"tile": tile, "text": text, "color": color, "size": font_size, "height": height, "drifts": drifts, "age": 0.0})
 
 
 func show_hit_damage(tile, amount):
-	add_damage_text(tile, amount, HIT_TEXT_COLOR, HIT_TEXT_SIZE, HIT_TEXT_HEIGHT)
+	add_floating_text(tile, "-" + str(amount), HIT_TEXT_COLOR, HIT_TEXT_SIZE, HIT_TEXT_HEIGHT)
 
 
 # smaller and lower than a hit, both can happen on one tile in the same tick
 func show_storm_damage(tile, amount):
-	add_damage_text(tile, amount, STORM_TEXT_COLOR, STORM_TEXT_SIZE, STORM_TEXT_HEIGHT)
+	add_floating_text(tile, "-" + str(amount), STORM_TEXT_COLOR, STORM_TEXT_SIZE, STORM_TEXT_HEIGHT)
+
+
+# a short word that rises off the tile and fades out, kept to 6 letters so it fits the tile width
+func show_word(tile, word, color):
+	add_floating_text(tile, word, color, WORD_SIZE, WORD_HEIGHT, true)
 
 
 # the tiles a dash or lunge travelled over on its active tick
@@ -144,11 +157,14 @@ func show_slide(from_tile, to_tile, action_name):
 # two slides that touched the same tile and cancelled each other
 func show_clash(tile1, tile2):
 	add_tiles([tile1, tile2], IMPACT_COLOR)
+	show_word(tile1, "Clash", IMPACT_COLOR)
+	show_word(tile2, "Clash", IMPACT_COLOR)
 
 
 # what a strike or grab did, called before hits clear the action
 # hit: solid tiles and a white flash on the victim, blocked: solid tiles and a blue flash with the guard outlined
 # whiff: only a faint grey outline, nothing connected
+# the word sits on the victim for hit, block and break, on the attacker for miss and lost
 func show_result(attacker, defender, action_name, result):
 	if result == "none":
 		return
@@ -159,14 +175,23 @@ func show_result(attacker, defender, action_name, result):
 
 	if result == "whiff" or result == "beaten":
 		add_tiles(tiles, WHIFF_COLOR, WHIFF_FILL, WHIFF_LINE)
+		if result == "whiff":
+			show_word(attacker.grid_position, "Miss", MISS_WORD_COLOR)
+		else:
+			show_word(attacker.grid_position, "Lost", MISS_WORD_COLOR)
 		return
 
 	add_tiles(tiles, action_color(action_name), ATTACK_FILL)
 	if result == "hit":
 		marks.append({"kind": "burst", "tile": defender.grid_position})
+		if action_name == "Grab" and defender.is_guarding():
+			show_word(defender.grid_position, "Break", BREAK_WORD_COLOR)
+		else:
+			show_word(defender.grid_position, "Hit", HIT_WORD_COLOR)
 	elif result == "blocked":
 		add_tiles([defender.grid_position], BLUE_COLOR, BLOCK_FILL)
 		add_guard_mark(defender.grid_position, defender.aim, IMPACT_COLOR)
+		show_word(defender.grid_position, "Block", BLOCK_WORD_COLOR)
 
 
 # ghost of a pick that has not been confirmed yet, drawn from where the fighter stands
@@ -221,14 +246,23 @@ func draw_standing_guard(fighter):
 		draw_guard_sides(fighter.grid_position, fighter.aim, BLUE_COLOR)
 
 
-# numbers pop up into place and then hold still
+# numbers pop up into place and hold still, words rise and fade away
 func draw_damage_texts():
 	for text in damage_texts:
-		var progress = minf(text["age"] / TEXT_RISE_TIME, 1.0)
-		var drop = TEXT_RISE * (1.0 - progress)
-		var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["height"] + drop)
-		draw_string_outline(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], TEXT_OUTLINE, TEXT_OUTLINE_COLOR)
-		draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], text["color"])
+		var color = text["color"]
+		var outline_color = TEXT_OUTLINE_COLOR
+		var offset = 0.0
+		if text["drifts"]:
+			var progress = minf(text["age"] / WORD_LIFETIME, 1.0)
+			offset = -WORD_RISE * progress
+			color = Color(color, 1.0 - progress)
+			outline_color = Color(outline_color, 1.0 - progress)
+		else:
+			var progress = minf(text["age"] / TEXT_RISE_TIME, 1.0)
+			offset = TEXT_RISE * (1.0 - progress)
+		var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["height"] + offset)
+		draw_string_outline(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], TEXT_OUTLINE, outline_color)
+		draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], color)
 
 
 # a pointer on the fighter showing where its action is aimed

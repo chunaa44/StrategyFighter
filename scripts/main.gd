@@ -1,8 +1,8 @@
 extends Node2D
 
-const TICK_DELAY = 0.6
+const TICK_DELAY = 1
 # ticks where a strike or grab resolved last longer so the outcome can be read
-const RESULT_DELAY = 1.1
+const RESULT_DELAY = 1.5
 const START_TILE_1 = Vector2i(1, 2)
 const START_TILE_2 = Vector2i(7, 2)
 
@@ -12,10 +12,6 @@ const START_TILE_2 = Vector2i(7, 2)
 @onready var fighter2 = $Fighter2
 @onready var effects = $Effects
 @onready var hud = $Hud
-
-# what happened on the current tick, in words
-var tick_log = []
-var clashed = false
 
 
 func _ready():
@@ -40,7 +36,6 @@ func reset_match():
 	effects.clear()
 	hud.clear_advantage()
 	hud.clear_result()
-	hud.clear_log()
 	refresh_view()
 
 
@@ -140,8 +135,6 @@ func end_tick():
 
 # the storm closes first, so moving out on the closing tick still avoids its damage
 func resolve_tick():
-	tick_log.clear()
-	clashed = false
 	effects.clear_damage()
 	storm.advance()
 	fighter1.start_tick()
@@ -153,11 +146,6 @@ func resolve_tick():
 
 	advance_action(fighter1)
 	advance_action(fighter2)
-
-	# the label holds two lines, attack results come before a clash
-	if clashed and tick_log.size() < 2:
-		tick_log.push_front("Paths crossed, both stop")
-	hud.show_log(tick_log)
 
 
 func advance_action(fighter):
@@ -205,7 +193,6 @@ func resolve_moves():
 
 	if paths_clash(start1, target1, start2, target2):
 		effects.show_clash(start1, start2)
-		clashed = true
 		target1 = start1
 		target2 = start2
 
@@ -286,26 +273,6 @@ func apply_reflect(attacker, action_name):
 	effects.show_hit_damage(attacker.grid_position, lost)
 
 
-# one line for the result log, called before hits change hp or clear actions
-# lines have to stay under about 25 characters to fit between the hp labels
-func describe_result(attacker_title, defender_title, attacker, defender, result):
-	var action = attacker.current_action
-	var attack = attacker_title + " " + action
-
-	if result == "whiff":
-		return attack + " missed"
-	if result == "beaten":
-		return attack + " lost to strike"
-	if result == "blocked":
-		var reflected = mini(Actions.DATA[action]["reflect"], attacker.hp)
-		return attack + " was blocked, -" + str(reflected)
-
-	var lost = mini(Actions.DATA[action]["damage"], defender.hp)
-	if action == "Grab" and defender.is_guarding():
-		return attack + " broke block -" + str(lost)
-	return attack + " hit " + defender_title + " -" + str(lost)
-
-
 func resolve_hits():
 	# both results are worked out before anything changes so hits are simultaneous
 	var action1 = fighter1.current_action
@@ -325,11 +292,6 @@ func resolve_hits():
 	effects.show_guard(fighter2)
 	effects.show_result(fighter1, fighter2, action1, result1)
 	effects.show_result(fighter2, fighter1, action2, result2)
-
-	if result1 != "none":
-		tick_log.append(describe_result("P1", "P2", fighter1, fighter2, result1))
-	if result2 != "none":
-		tick_log.append(describe_result("P2", "P1", fighter2, fighter1, result2))
 
 	if result1 == "hit":
 		apply_hit(fighter2, action1)
