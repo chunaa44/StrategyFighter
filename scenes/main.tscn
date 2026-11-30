@@ -101,6 +101,7 @@ script = ExtResource("4_jkv2x")
 [node name="Fighter2" parent="." unique_id=637751484 instance=ExtResource("2_jyhfs")]
 
 [node name="Effects" type="Node2D" parent="." unique_id=872093233]
+z_index = 2
 script = ExtResource("3_jyhfs")
 
 [node name="PickScreen" type="Control" parent="." unique_id=1977171628]

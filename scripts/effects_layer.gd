@@ -30,22 +30,35 @@ const PREVIEW_PULSE_SPEED = 6.0
 const DAMAGE_FONT = preload("res://assets/fonts/PressStart2P-Regular.ttf")
 const HIT_TEXT_COLOR = Color(1.0, 1.0, 1.0)
 const HIT_TEXT_SIZE = 24
-const HIT_TEXT_HEIGHT = 60.0
 const STORM_TEXT_COLOR = Color(1.0, 0.7, 0.65)
 const STORM_TEXT_SIZE = 16
-const STORM_TEXT_HEIGHT = 84.0
-const WORD_SIZE = 16
-const WORD_HEIGHT = 28.0
-const WORD_RISE = 50.0
-const WORD_LIFETIME = 1
+const TEXT_OUTLINE_COLOR = Color(0.05, 0.05, 0.08)
+const TEXT_OUTLINE = 2
+
 const HIT_WORD_COLOR = Color(1.0, 1.0, 1.0)
 const BLOCK_WORD_COLOR = Color(0.3, 0.8, 1.0)
 const BREAK_WORD_COLOR = Color(1.0, 0.65, 0.1)
 const MISS_WORD_COLOR = Color(0.75, 0.75, 0.82)
-const TEXT_OUTLINE_COLOR = Color(0.05, 0.05, 0.08)
-const TEXT_OUTLINE = 8
-const TEXT_RISE = 16.0
-const TEXT_RISE_TIME = 0.25
+
+# result words are small badges: border, notched corners, a darker strip along the bottom
+const WORD_SIZE = 16
+const WORD_PAD_X = 4.0
+const WORD_PAD_Y = 2.0
+const WORD_BORDER = 2.0
+const WORD_NOTCH = 4.0
+const WORD_BEVEL = 2.0
+const WORD_BEVEL_DARKEN = 0.3
+# seconds a word stays, it drops into place first and only fades at the end
+const WORD_LIFETIME = 1.5
+const WORD_FADE_START = 0.6
+const WORD_POP = 10.0
+const WORD_POP_TIME = 0.12
+
+# rows of the text stack inside a tile, top to bottom
+const LAYER_WORD = 0
+const LAYER_HIT = 1
+const LAYER_STORM = 2
+const LAYER_COUNT = 3
 
 # marks live for one tick
 var marks = []
@@ -126,22 +139,24 @@ func show_guard(fighter):
 		add_guard_mark(fighter.grid_position, fighter.aim, BLUE_COLOR)
 
 
-func add_floating_text(tile, text, color, font_size, height, drifts = false):
-	damage_texts.append({"tile": tile, "text": text, "color": color, "size": font_size, "height": height, "drifts": drifts, "age": 0.0})
+# baseline, plate and box are filled in by layout_texts every frame
+# a word is a text that drifts is false for numbers, true for words
+func add_floating_text(tile, text, color, font_size, layer, is_word = false):
+	damage_texts.append({"tile": tile, "text": text, "color": color, "size": font_size, "layer": layer, "is_word": is_word, "age": 0.0, "baseline": 0.0, "plate": Rect2(), "box": Rect2()})
 
 
 func show_hit_damage(tile, amount):
-	add_floating_text(tile, "-" + str(amount), HIT_TEXT_COLOR, HIT_TEXT_SIZE, HIT_TEXT_HEIGHT)
+	add_floating_text(tile, "-" + str(amount), HIT_TEXT_COLOR, HIT_TEXT_SIZE, LAYER_HIT)
 
 
-# smaller and lower than a hit, both can happen on one tile in the same tick
+# smaller than a hit and stacked below it, both can happen on one tile in the same tick
 func show_storm_damage(tile, amount):
-	add_floating_text(tile, "-" + str(amount), STORM_TEXT_COLOR, STORM_TEXT_SIZE, STORM_TEXT_HEIGHT)
+	add_floating_text(tile, "-" + str(amount), STORM_TEXT_COLOR, STORM_TEXT_SIZE, LAYER_STORM)
 
 
-# a short word that rises off the tile and fades out, kept to 6 letters so it fits the tile width
+# a short word on a badge, kept to 5 letters so it fits the tile width
 func show_word(tile, word, color):
-	add_floating_text(tile, word, color, WORD_SIZE, WORD_HEIGHT, true)
+	add_floating_text(tile, word, color, WORD_SIZE, LAYER_WORD, true)
 
 
 # the tiles a dash or lunge travelled over on its active tick
@@ -220,6 +235,7 @@ func show_preview(fighter, other, action_name, aim):
 
 
 func _draw():
+	layout_texts()
 	draw_preview()
 
 	for mark in marks:
@@ -246,39 +262,160 @@ func draw_standing_guard(fighter):
 		draw_guard_sides(fighter.grid_position, fighter.aim, BLUE_COLOR)
 
 
-# numbers pop up into place and hold still, words rise and fade away
+func fighter_on(tile):
+	if fighter1.grid_position == tile:
+		return fighter1
+	if fighter2.grid_position == tile:
+		return fighter2
+	return null
+
+
+# height of the row a text takes in the stack of its tile
+func row_height(text):
+	if text["is_word"]:
+		return text["size"] + (WORD_PAD_Y + WORD_BORDER) * 2.0
+	return text["size"] + TEXT_OUTLINE * 2.0
+
+
+# the texts of one tile never share a row: words on top, hit numbers below them, storm numbers last
+# the stack starts at the top of the tile and moves to the bottom when it would cover the aim pointer
+func layout_texts():
+	var stacks = {}
+	for layer in range(LAYER_COUNT):
+		for text in damage_texts:
+			if text["layer"] != layer:
+				continue
+			if not stacks.has(text["tile"]):
+				stacks[text["tile"]] = []
+			stacks[text["tile"]].append(text)
+
+	for tile in stacks:
+		place_stack(tile, stacks[tile], false)
+		var fighter = fighter_on(tile)
+		if fighter != null and aim_visible(fighter) and is_covered(tile, aim_points(fighter)):
+			place_stack(tile, stacks[tile], true)
+
+
+# sets the baseline inside the tile, the badge of a word and the screen box of every text in the stack
+# the box of a word also covers the way it drops in
+func place_stack(tile, stack, from_bottom):
+	var total = 0.0
+	for text in stack:
+		total += row_height(text)
+
+	var cursor = 0.0
+	if from_bottom:
+		cursor = board.TILE_SIZE - total
+
+	var tile_origin = board.tile_to_pixel(tile)
+	for text in stack:
+		var height = row_height(text)
+		var width = DAMAGE_FONT.get_string_size(text["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, text["size"]).x
+
+		if text["is_word"]:
+			var plate_width = width + (WORD_PAD_X + WORD_BORDER) * 2.0
+			var plate_left = tile_origin.x + (board.TILE_SIZE - plate_width) / 2.0
+			var plate = Rect2(plate_left, tile_origin.y + cursor, plate_width, height)
+			text["plate"] = plate
+			text["baseline"] = cursor + WORD_BORDER + WORD_PAD_Y + text["size"]
+			var box = plate
+			box.position.y -= WORD_POP
+			box.size.y += WORD_POP
+			text["box"] = box
+		else:
+			var left = tile_origin.x + (board.TILE_SIZE - width) / 2.0 - TEXT_OUTLINE
+			text["baseline"] = cursor + TEXT_OUTLINE + text["size"]
+			text["box"] = Rect2(left, tile_origin.y + cursor, width + TEXT_OUTLINE * 2.0, height)
+
+		cursor += height
+
+
+# true when a text of the tile that is still visible sits where the points are
+func is_covered(tile, points):
+	var bounds = Rect2(points[0], Vector2.ZERO)
+	for point in points:
+		bounds = bounds.expand(point)
+	for text in damage_texts:
+		if text["tile"] != tile or is_faded(text):
+			continue
+		if text["box"].intersects(bounds):
+			return true
+	return false
+
+
+func is_faded(text):
+	return text["is_word"] and text["age"] >= WORD_LIFETIME
+
+
 func draw_damage_texts():
 	for text in damage_texts:
-		var color = text["color"]
-		var outline_color = TEXT_OUTLINE_COLOR
-		var offset = 0.0
-		if text["drifts"]:
-			var progress = minf(text["age"] / WORD_LIFETIME, 1.0)
-			offset = -WORD_RISE * progress
-			color = Color(color, 1.0 - progress)
-			outline_color = Color(outline_color, 1.0 - progress)
+		if is_faded(text):
+			continue
+		if text["is_word"]:
+			draw_word(text)
 		else:
-			var progress = minf(text["age"] / TEXT_RISE_TIME, 1.0)
-			offset = TEXT_RISE * (1.0 - progress)
-		var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["height"] + offset)
-		draw_string_outline(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], TEXT_OUTLINE, outline_color)
-		draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], color)
+			draw_number(text)
 
 
-# a pointer on the fighter showing where its action is aimed
-# hidden while a dash or lunge is still in startup, like the status text
-func draw_aim(fighter):
+# numbers hold still until the next tick
+func draw_number(text):
+	var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["baseline"])
+	draw_string_outline(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], TEXT_OUTLINE, TEXT_OUTLINE_COLOR)
+	draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], text["color"])
+
+
+# dark text on a badge in the word's colour, drops into place, holds, then fades out
+func draw_word(text):
+	var progress = minf(text["age"] / WORD_LIFETIME, 1.0)
+	var alpha = 1.0 - clampf((progress - WORD_FADE_START) / (1.0 - WORD_FADE_START), 0.0, 1.0)
+	var pop = minf(text["age"] / WORD_POP_TIME, 1.0)
+	var offset = Vector2(0, -WORD_POP * (1.0 - pop))
+
+	var outer = text["plate"]
+	outer.position += offset
+	var inner = outer.grow(-WORD_BORDER)
+	var fill = text["color"]
+
+	draw_notched(outer, Color(TEXT_OUTLINE_COLOR, alpha), WORD_NOTCH + WORD_BORDER)
+	draw_notched(inner, Color(fill, alpha), WORD_NOTCH)
+	var bevel = Rect2(inner.position.x + WORD_NOTCH, inner.end.y - WORD_BEVEL, inner.size.x - WORD_NOTCH * 2.0, WORD_BEVEL)
+	draw_rect(bevel, Color(fill.darkened(WORD_BEVEL_DARKEN), alpha), true)
+
+	var origin = board.tile_to_pixel(text["tile"]) + Vector2(0, text["baseline"]) + offset
+	draw_string(DAMAGE_FONT, origin, text["text"], HORIZONTAL_ALIGNMENT_CENTER, board.TILE_SIZE, text["size"], Color(TEXT_OUTLINE_COLOR, alpha))
+
+
+# a rectangle with the four corners cut off, drawn as two overlapping rectangles
+func draw_notched(rect, color, notch):
+	draw_rect(Rect2(rect.position.x + notch, rect.position.y, rect.size.x - notch * 2.0, rect.size.y), color, true)
+	draw_rect(Rect2(rect.position.x, rect.position.y + notch, rect.size.x, rect.size.y - notch * 2.0), color, true)
+
+
+# the pointer is hidden while a dash or lunge is still in startup, like the status text
+func aim_visible(fighter):
 	if fighter.current_action == "none" or fighter.is_disguised():
-		return
-	if fighter.aim == Vector2i(0, 0):
-		return
+		return false
+	return fighter.aim != Vector2i(0, 0)
 
+
+func aim_points(fighter):
 	var direction = Vector2(fighter.aim).normalized()
 	var side = Vector2(-direction.y, direction.x)
 	var center = board.tile_to_pixel(fighter.grid_position) + Vector2(board.TILE_SIZE, board.TILE_SIZE) / 2.0
 	var tip = center + direction * AIM_TIP
 	var base = center + direction * AIM_BASE
-	draw_colored_polygon(PackedVector2Array([tip, base + side * AIM_HALF_WIDTH, base - side * AIM_HALF_WIDTH]), AIM_COLOR)
+	return PackedVector2Array([tip, base + side * AIM_HALF_WIDTH, base - side * AIM_HALF_WIDTH])
+
+
+# a pointer on the fighter showing where its action is aimed
+# it is skipped on the rare tick where text still covers it after the stack moved
+func draw_aim(fighter):
+	if not aim_visible(fighter):
+		return
+	var points = aim_points(fighter)
+	if is_covered(fighter.grid_position, points):
+		return
+	draw_colored_polygon(points, AIM_COLOR)
 
 
 # faint and pulsing so it never reads as something that is happening
