@@ -1,4 +1,4 @@
-extends Control
+extends CanvasLayer
 
 const RULES = """[color=#f2bf33]GOAL[/color]
 Bring the other fighter's HP to 0.

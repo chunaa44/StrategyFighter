@@ -23,6 +23,7 @@ func _ready():
 	fighter2.set_color(Actions.PLAYER_COLORS[1])
 
 	hud.restart_pressed.connect(on_restart_pressed)
+	hud.help_pressed.connect($HowToPlay.open)
 	Network.restart_received.connect(restart_match)
 	$PickScreen.both_picked.connect(on_both_picked)
 	$PickScreen.preview_changed.connect(on_preview_changed)

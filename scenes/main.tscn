@@ -15,6 +15,7 @@
 [ext_resource type="Texture2D" uid="uid://cyo2twtjbxh68" path="res://assets/icons/grab.png" id="10_muem4"]
 [ext_resource type="Texture2D" uid="uid://b3x07wav78wwm" path="res://assets/icons/hold.png" id="11_dp3eg"]
 [ext_resource type="Script" uid="uid://c7wvsa5wcgige" path="res://scripts/direction_wheel.gd" id="12_0ld40"]
+[ext_resource type="PackedScene" uid="uid://ccdiho37n24uk" path="res://scenes/how_to_play.tscn" id="16_jbj1t"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_14egd"]
 
@@ -88,6 +89,14 @@ offset_right = 840.0
 offset_bottom = 46.0
 horizontal_alignment = 1
 
+[node name="HelpButton" type="Button" parent="Hud" unique_id=1603464133]
+custom_minimum_size = Vector2(48, 40)
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 64.0
+offset_bottom = 52.0
+text = "?"
+
 [node name="Board" type="Node2D" parent="." unique_id=71445855]
 script = ExtResource("3_jkv2x")
 
@@ -122,7 +131,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="Move" type="Button" parent="PickScreen/Box/ActionRow" unique_id=1330514429]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
@@ -130,7 +139,7 @@ icon = ExtResource("5_eb6dy")
 icon_alignment = 1
 
 [node name="Dash" type="Button" parent="PickScreen/Box/ActionRow" unique_id=206121858]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
@@ -138,7 +147,7 @@ icon = ExtResource("6_trceg")
 icon_alignment = 1
 
 [node name="Jab" type="Button" parent="PickScreen/Box/ActionRow" unique_id=1924626568]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
@@ -146,7 +155,7 @@ icon = ExtResource("7_a8y0u")
 icon_alignment = 1
 
 [node name="Lunge" type="Button" parent="PickScreen/Box/ActionRow" unique_id=369741033]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
@@ -154,7 +163,7 @@ icon = ExtResource("8_jkv2x")
 icon_alignment = 1
 
 [node name="Block" type="Button" parent="PickScreen/Box/ActionRow" unique_id=1863925587]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
@@ -162,7 +171,7 @@ icon = ExtResource("9_jbj1t")
 icon_alignment = 1
 
 [node name="Grab" type="Button" parent="PickScreen/Box/ActionRow" unique_id=895103205]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
@@ -170,12 +179,17 @@ icon = ExtResource("10_muem4")
 icon_alignment = 1
 
 [node name="Hold" type="Button" parent="PickScreen/Box/ActionRow" unique_id=466660587]
-custom_minimum_size = Vector2(88, 76)
+custom_minimum_size = Vector2(88, 64)
 layout_mode = 2
 toggle_mode = true
 button_group = SubResource("ButtonGroup_14egd")
 icon = ExtResource("11_dp3eg")
 icon_alignment = 1
+
+[node name="DescriptionLabel" type="Label" parent="PickScreen/Box" unique_id=626427630]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.78039217, 1)
+theme_override_font_sizes/font_size = 12
 
 [node name="ConfirmButton" type="Button" parent="PickScreen/Box" unique_id=1044335580]
 layout_mode = 2
@@ -221,3 +235,15 @@ custom_minimum_size = Vector2(150, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Ready"
+
+[node name="WheelLabel" type="Label" parent="PickScreen" unique_id=204458648]
+layout_mode = 0
+offset_left = 922.0
+offset_top = 702.0
+offset_right = 1078.0
+offset_bottom = 718.0
+theme_override_font_sizes/font_size = 12
+text = "Aim direction"
+horizontal_alignment = 1
+
+[node name="HowToPlay" parent="." unique_id=220971297 instance=ExtResource("16_jbj1t")]

@@ -18,26 +18,19 @@ expand_margin_top = 32.0
 expand_margin_right = 32.0
 expand_margin_bottom = 32.0
 
-[node name="HowToPlay" type="Control" unique_id=220971297]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="HowToPlay" type="CanvasLayer" unique_id=2052941382]
+layer = 2
 script = ExtResource("1_d4i75")
 
 [node name="Dim" type="ColorRect" parent="." unique_id=1167633614]
-layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.29411766)
+color = Color(0, 0, 0, 0.43529412)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=47399157]
-layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

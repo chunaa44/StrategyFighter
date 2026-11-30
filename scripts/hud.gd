@@ -1,9 +1,10 @@
 extends Node2D
 
 signal restart_pressed
+signal help_pressed
 
 # opacity of a result that is more than one tick old
-const OLD_LOG_ALPHA = 0.45
+const OLD_LOG_ALPHA = 0.7
 
 @onready var p1_hp_label = $P1HpLabel
 @onready var p2_hp_label = $P2HpLabel
@@ -14,6 +15,7 @@ const OLD_LOG_ALPHA = 0.45
 @onready var restart_button = $RestartButton
 @onready var storm_label = $StormLabel
 @onready var last_result_label = $LastResultLabel
+@onready var help_button = $HelpButton
 
 
 func _ready():
@@ -24,10 +26,15 @@ func _ready():
 	p1_status_label.add_theme_color_override("font_color", color1)
 	p2_status_label.add_theme_color_override("font_color", color2)
 	restart_button.pressed.connect(on_restart_button_pressed)
+	help_button.pressed.connect(on_help_button_pressed)
 
 
 func on_restart_button_pressed():
 	restart_pressed.emit()
+
+
+func on_help_button_pressed():
+	help_pressed.emit()
 
 
 func refresh(fighter1, fighter2):

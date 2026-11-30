@@ -14,6 +14,7 @@ var running = ["none", "none"]
 var waiting = false
 
 @onready var title_label = $Box/TitleLabel
+@onready var description_label = $Box/DescriptionLabel
 @onready var confirm_button = $Box/ConfirmButton
 @onready var wheel = $Wheel
 @onready var cover = $CoverLayer/Cover
@@ -37,8 +38,8 @@ func _ready():
 func make_tooltip(option):
 	var data = Actions.DATA[option]
 	var text = option + "\n"
-	text += "Startup " + str(data["startup"]) + "  Active " + str(data["active"]) + "  Recovery " + str(data["recovery"]) + "\n"
-	text += "Damage " + str(data["damage"]) + "  Hitstun " + str(data["hitstun"])
+	text += "Ticks: wind-up " + str(data["startup"]) + ", active " + str(data["active"]) + ", recovery " + str(data["recovery"]) + "\n"
+	text += "Damage " + str(data["damage"]) + ", stun " + str(data["hitstun"]) + " ticks"
 	return text
 
 
@@ -78,12 +79,28 @@ func emit_preview():
 # the title repeats the selection in words, the buttons only show icons
 func update_title():
 	var action = selected_action()
-	var title = "Player " + str(current_player) + ": " + action
+	var title = player_name() + ": " + action
 	if action != "Hold":
 		title += " " + wheel.get_direction_name()
 	elif running[current_player - 1] != "none":
 		title += " keeps " + running[current_player - 1]
 	title_label.text = title
+	description_label.text = describe_action(action)
+
+
+# online every player only sees their own screen, so the title says which one is theirs
+func player_name():
+	if Network.is_online():
+		return "You are P" + str(current_player)
+	return "Player " + str(current_player)
+
+
+func describe_action(action_name):
+	if action_name == "Hold":
+		if running[current_player - 1] == "none":
+			return "Stand still for " + str(Actions.DATA["Hold"]["active"]) + " ticks."
+		return "Keep playing your current action."
+	return Actions.DESCRIPTIONS[action_name]
 
 
 # only the players who are free or can cancel are asked, the others keep playing their action
@@ -118,9 +135,20 @@ func begin_online_picks():
 func start_waiting():
 	waiting = true
 	confirm_button.disabled = true
-	title_label.text = "Waiting for opponent..."
+	title_label.text = waiting_text()
+	description_label.text = ""
 	preview_cleared.emit()
 	try_finish_online()
+
+
+# a player who is not asked has an action still playing or is stunned, which has no action
+func waiting_text():
+	var mine = Network.my_player - 1
+	if needs[mine]:
+		return "Waiting for opponent's pick..."
+	if running[mine] == "none":
+		return "You are stunned. Opponent picks"
+	return running[mine] + " in progress. Opponent picks"
 
 
 func on_opponent_pick():
@@ -148,7 +176,11 @@ func start_player_turn(player_number):
 	var color = Actions.PLAYER_COLORS[player_number - 1]
 	cover_label.add_theme_color_override("font_color", color)
 	title_label.add_theme_color_override("font_color", color)
-	cover_label.text = "Player " + str(player_number) + "'s turn\nOther player look away, then press Ready"
+	var text = "Player " + str(player_number) + "'s turn\n"
+	var other = 3 - player_number
+	if not needs[other - 1]:
+		text += "Player " + str(other) + " cannot pick this turn\n"
+	cover_label.text = text + "Other player look away, then press Ready"
 	cover.visible = true
 	reset_selection(player_number)
 

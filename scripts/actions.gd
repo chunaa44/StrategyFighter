@@ -36,6 +36,17 @@ const DATA = {
 }
 
 
+# one line shown under the action buttons, Hold depends on the situation and is worded by the pick screen
+const DESCRIPTIONS = {
+	"Move": "Step 1 tile toward the aim.",
+	"Dash": "Slide 2 tiles. Looks the same as a Lunge.",
+	"Jab": "Fast, weak hit. Reaches 2 tiles.",
+	"Lunge": "Slide, then a heavy hit. Slow recovery.",
+	"Block": "Guards 3 sides. Attackers hurt themselves.",
+	"Grab": "Beats Block. Loses to a strike on the same tick.",
+}
+
+
 func direction_from_name(direction_name):
 	var index = DIRECTION_NAMES.find(direction_name)
 	return DIRECTION_VECTORS[index]
