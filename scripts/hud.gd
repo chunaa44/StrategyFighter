@@ -62,7 +62,7 @@ func status_text(title, fighter):
 	if fighter.is_disguised():
 		text += "Rush ?/?\n"
 	else:
-		text += fighter.current_action + " " + str(fighter.action_tick) + "/" + str(Actions.total_ticks(fighter.current_action)) + "\n"
+		text += fighter.current_action + " " + str(fighter.action_tick) + "/" + str(fighter.total_ticks()) + "\n"
 
 	if not fighter.playing:
 		text += "Next:\n"

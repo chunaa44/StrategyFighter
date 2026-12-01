@@ -22,14 +22,15 @@ const DIRECTION_VECTORS = [
 # reflect: hp the attacker loses when a strike is blocked, 0 for everything that cannot be blocked
 # cancel: the fighter chooses again while fewer than this many ticks of the action have played
 #   Hold keeps the action going, any other pick replaces it, 0 means no cancel window
-# total length of an action = startup + active + recovery
+# recovery_per_tile: extra recovery ticks for every tile actually slid, only Lunge has it
+# total length of an action = startup + active + recovery (+ recovery_per_tile * tiles slid)
 # hit advantage = hitstun - recovery: positive means the attacker is free first
-#   +2 or more guarantees a Jab follow-up, so Jab stays at +1 to keep it from chaining into itself
+#   +1 or more lets the attacker land a Jab before the victim can act, so Jab stays at 0 to keep it from chaining into itself
 const DATA = {
 	"Move": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 1, "startup": 0, "active": 1, "recovery": 1, "cancel": 0},
-	"Dash": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 2, "startup": 2, "active": 1, "recovery": 1, "cancel": 2},
-	"Jab": {"damage": 15, "hitstun": 2, "range": 2, "reflect": 8, "slide": 0, "startup": 1, "active": 1, "recovery": 1, "cancel": 0},
-	"Lunge": {"damage": 40, "hitstun": 6, "range": 1, "reflect": 20, "slide": 3, "startup": 2, "active": 1, "recovery": 4, "cancel": 2},
+	"Dash": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 3, "startup": 2, "active": 1, "recovery": 2, "cancel": 2},
+	"Jab": {"damage": 15, "hitstun": 1, "range": 2, "reflect": 8, "slide": 0, "startup": 1, "active": 1, "recovery": 1, "cancel": 0},
+	"Lunge": {"damage": 40, "hitstun": 5, "range": 1, "reflect": 20, "slide": 3, "startup": 2, "active": 1, "recovery": 2, "recovery_per_tile": 1, "cancel": 2},
 	"Block": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 1, "active": 2, "recovery": 1, "cancel": 0},
 	"Grab": {"damage": 30, "hitstun": 5, "range": 1, "reflect": 0, "slide": 0, "startup": 2, "active": 1, "recovery": 3, "cancel": 2},
 	"Hold": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 0, "active": 2, "recovery": 0, "cancel": 0},
@@ -39,9 +40,9 @@ const DATA = {
 # one line shown under the action buttons, Hold depends on the situation and is worded by the pick screen
 const DESCRIPTIONS = {
 	"Move": "Step 1 tile toward the aim.",
-	"Dash": "Slide 2 tiles. Looks the same as a Lunge.",
+	"Dash": "Slide 3 tiles. Looks the same as a Lunge.",
 	"Jab": "Fast, weak hit. Reaches 2 tiles.",
-	"Lunge": "Slide, then a heavy hit. Slow recovery.",
+	"Lunge": "Slide, then a heavy hit. Starting closer recovers faster.",
 	"Block": "Guards 3 sides. Attackers hurt themselves.",
 	"Grab": "Beats Block. Loses to a strike on the same tick.",
 }
@@ -56,9 +57,10 @@ func direction_index(direction):
 	return DIRECTION_VECTORS.find(direction)
 
 
-func total_ticks(action_name):
+func total_ticks(action_name, tiles_slid = 0):
 	var data = DATA[action_name]
-	return data["startup"] + data["active"] + data["recovery"]
+	var extra = data.get("recovery_per_tile", 0) * tiles_slid
+	return data["startup"] + data["active"] + data["recovery"] + extra
 
 
 # strikes can be blocked and beat a grab that lands on the same tick

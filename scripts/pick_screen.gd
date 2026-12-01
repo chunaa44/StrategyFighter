@@ -38,7 +38,10 @@ func _ready():
 func make_tooltip(option):
 	var data = Actions.DATA[option]
 	var text = option + "\n"
-	text += "Ticks: wind-up " + str(data["startup"]) + ", active " + str(data["active"]) + ", recovery " + str(data["recovery"]) + "\n"
+	var recovery_text = str(data["recovery"])
+	if data.has("recovery_per_tile"):
+		recovery_text += " + " + str(data["recovery_per_tile"]) + " per tile slid"
+	text += "Ticks: wind-up " + str(data["startup"]) + ", active " + str(data["active"]) + ", recovery " + recovery_text + "\n"
 	text += "Damage " + str(data["damage"]) + ", stun " + str(data["hitstun"]) + " ticks"
 	return text
 

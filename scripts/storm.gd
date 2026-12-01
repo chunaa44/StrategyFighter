@@ -4,10 +4,10 @@ extends Node2D
 # damage is taken on every tick that ends on a storm tile
 const STAGES = [
 	{"tick": 0, "size": Vector2i(9, 5), "damage": 0},
-	{"tick": 16, "size": Vector2i(7, 3), "damage": 2},
-	{"tick": 28, "size": Vector2i(5, 3), "damage": 3},
-	{"tick": 40, "size": Vector2i(3, 3), "damage": 5},
-	{"tick": 54, "size": Vector2i(1, 1), "damage": 8},
+	{"tick": 14, "size": Vector2i(7, 3), "damage": 2},
+	{"tick": 26, "size": Vector2i(5, 3), "damage": 3},
+	{"tick": 38, "size": Vector2i(3, 3), "damage": 5},
+	{"tick": 50, "size": Vector2i(1, 1), "damage": 8},
 ]
 
 # same red and strength as an attacked tile

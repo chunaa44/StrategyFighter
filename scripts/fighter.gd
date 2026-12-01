@@ -15,6 +15,8 @@ var playing = false
 var current_action = "none"
 var action_tick = 0
 var aim = Vector2i(0, 0)
+# tiles slid by the current action, decides how long a Lunge recovers
+var tiles_slid = 0
 
 var body_color = Color.WHITE
 var pulse_time = 0.0
@@ -47,11 +49,15 @@ func reset(start_tile):
 	update_color()
 
 
+func total_ticks():
+	return Actions.total_ticks(current_action, tiles_slid)
+
+
 # ticks before this fighter can start a new action, 0 when it is already free
 func ticks_until_free():
 	var action_wait = 0
 	if current_action != "none":
-		action_wait = Actions.total_ticks(current_action) - action_tick
+		action_wait = total_ticks() - action_tick
 	return maxi(action_wait, hitstun_ticks)
 
 
@@ -90,7 +96,7 @@ func start_tick():
 func end_tick():
 	playing = false
 	stunned = false
-	if current_action != "none" and action_tick >= Actions.total_ticks(current_action):
+	if current_action != "none" and action_tick >= total_ticks():
 		clear_action()
 
 
@@ -101,6 +107,7 @@ func is_hurt():
 func start_action(pick):
 	current_action = pick["action"]
 	action_tick = 0
+	tiles_slid = 0
 	aim = Actions.direction_from_name(pick["wheel"])
 	# holding returns to the idle pose, so no direction is kept
 	if current_action == "Hold":
@@ -110,6 +117,7 @@ func start_action(pick):
 func clear_action():
 	current_action = "none"
 	action_tick = 0
+	tiles_slid = 0
 
 
 func in_active_frames():

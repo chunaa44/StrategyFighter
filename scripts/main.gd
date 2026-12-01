@@ -3,8 +3,8 @@ extends Node2D
 const TICK_DELAY = 1
 # ticks where a strike or grab resolved last longer so the outcome can be read
 const RESULT_DELAY = 1.5
-const START_TILE_1 = Vector2i(1, 2)
-const START_TILE_2 = Vector2i(7, 2)
+const START_TILE_1 = Vector2i(2, 2)
+const START_TILE_2 = Vector2i(6, 2)
 
 @onready var board = $Board
 @onready var storm = $Storm
@@ -185,11 +185,22 @@ func show_slide(fighter, start_tile):
 	effects.show_slide(start_tile, fighter.grid_position, fighter.current_action)
 
 
+# the planned slide sets how long the action recovers
+func record_slide(fighter, start, target):
+	if fighter.current_action == "none" or not fighter.in_active_frames():
+		return
+	fighter.tiles_slid = maxi(absi(target.x - start.x), absi(target.y - start.y))
+
+
 func resolve_moves():
 	var start1 = fighter1.grid_position
 	var start2 = fighter2.grid_position
 	var target1 = move_target(fighter1, fighter2)
 	var target2 = move_target(fighter2, fighter1)
+
+	# recovery counts the planned slide, a clash does not make it cheaper
+	record_slide(fighter1, start1, target1)
+	record_slide(fighter2, start2, target2)
 
 	if paths_clash(start1, target1, start2, target2):
 		effects.show_clash(start1, start2)
