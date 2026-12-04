@@ -25,14 +25,16 @@ const DIRECTION_VECTORS = [
 # recovery_per_tile: extra recovery ticks for every tile actually slid, only Lunge has it
 # total length of an action = startup + active + recovery (+ recovery_per_tile * tiles slid)
 # hit advantage = hitstun - recovery: positive means the attacker is free first
-#   +1 or more lets the attacker land a Jab before the victim can act, so Jab stays at 0 to keep it from chaining into itself
+#   Jab stays at 0 so it cannot chain into itself
+#   Grab is +1: the attacker is ahead but the follow-up can still be blocked, since Block has no startup
+#   a hit advantage of +2 or more is a guaranteed Jab follow-up, +3 or more also guarantees a Lunge
 const DATA = {
 	"Move": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 1, "startup": 0, "active": 1, "recovery": 1, "cancel": 0},
-	"Dash": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 3, "startup": 2, "active": 1, "recovery": 2, "cancel": 2},
+	"Dash": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 2, "startup": 2, "active": 1, "recovery": 1, "cancel": 2},
 	"Jab": {"damage": 15, "hitstun": 1, "range": 2, "reflect": 8, "slide": 0, "startup": 1, "active": 1, "recovery": 1, "cancel": 0},
 	"Lunge": {"damage": 40, "hitstun": 5, "range": 1, "reflect": 20, "slide": 3, "startup": 2, "active": 1, "recovery": 2, "recovery_per_tile": 1, "cancel": 2},
-	"Block": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 1, "active": 2, "recovery": 1, "cancel": 0},
-	"Grab": {"damage": 30, "hitstun": 5, "range": 1, "reflect": 0, "slide": 0, "startup": 2, "active": 1, "recovery": 3, "cancel": 2},
+	"Block": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 0, "active": 3, "recovery": 1, "cancel": 0},
+	"Grab": {"damage": 25, "hitstun": 3, "range": 1, "reflect": 0, "slide": 0, "startup": 1, "active": 1, "recovery": 2, "cancel": 0},
 	"Hold": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 0, "active": 2, "recovery": 0, "cancel": 0},
 }
 
@@ -40,10 +42,10 @@ const DATA = {
 # one line shown under the action buttons, Hold depends on the situation and is worded by the pick screen
 const DESCRIPTIONS = {
 	"Move": "Step 1 tile toward the aim.",
-	"Dash": "Slide 3 tiles. Looks the same as a Lunge.",
+	"Dash": "Slide 2 tiles. Looks the same as a Lunge.",
 	"Jab": "Fast, weak hit. Reaches 2 tiles.",
 	"Lunge": "Slide, then a heavy hit. Starting closer recovers faster.",
-	"Block": "Guards 3 sides. Attackers hurt themselves.",
+	"Block": "Guards 3 sides right away. Attackers hurt themselves.",
 	"Grab": "Beats Block. Loses to a strike on the same tick.",
 }
 

@@ -10,10 +10,10 @@ Bring the other fighter's HP to 0.
 
 [color=#f2bf33]ACTIONS[/color]
 Move: step 1 tile in the aimed direction.
-Dash: slide 3 tiles after a short wind-up.
+Dash: slide 2 tiles after a short wind-up.
 Jab: quick, weak hit that reaches 2 tiles.
 Lunge: slide and heavy hit. Every tile slid adds a tick of recovery, so lunging from close is safer.
-Block: guards 3 sides, attackers hurt themselves.
+Block: guards 3 sides right away, attackers hurt themselves.
 Grab: ignores Block, loses to a strike on the same tick.
 Hold: keep doing what you are doing.
 Dash and Lunge look the same until they land.
