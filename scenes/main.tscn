@@ -183,7 +183,7 @@ icon = ExtResource("11_dp3eg")
 icon_alignment = 1
 
 [node name="DescriptionLabel" type="Label" parent="PickScreen/Box" unique_id=626427630]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(1, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9490196, 0.7490196, 0.2, 1)
 theme_override_font_sizes/font_size = 16

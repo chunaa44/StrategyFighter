@@ -24,7 +24,9 @@ Tiles tinted red hurt whoever stands on them. The safe area keeps shrinking.
 
 [color=#f2bf33]COLORS ON THE BOARD[/color]
 [color=#ff4033]Red[/color] attack   [color=#ffa61a]Orange[/color] grab   [color=#4dccff]Blue[/color] move or block
-White flash: hit   Grey outline: miss"""
+White flash: hit   Grey outline: miss
+Blinking Stun: the fighter was hit and cannot act.
+Blinking Recov: the fighter is finishing an action and cannot act yet."""
 
 @onready var rules_label = $Center/Card/Box/RulesLabel
 @onready var close_button = $Center/Card/Box/CloseButton

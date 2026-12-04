@@ -41,19 +41,24 @@ const POPUP_POINTER_HALF_WIDTH = 4.0
 const POPUP_FILL_DARKEN = 0.75
 # seconds the storm number stays hidden at the start of every tick, so each tick reads as a new hit
 const STORM_BLINK_TIME = 0.15
+# the stun and recovery badges blink this many times per second
+const STATE_BLINK_RATE = 1.2
 
 const HIT_WORD_COLOR = Color(1.0, 0.35, 0.3)
 const BLOCK_WORD_COLOR = Color(0.3, 0.8, 1.0)
 const BREAK_WORD_COLOR = Color(1.0, 0.65, 0.1)
 const MISS_WORD_COLOR = Color(0.75, 0.75, 0.82)
+const STUN_WORD_COLOR = Color(1.0, 0.55, 0.85)
+const RECOVERY_WORD_COLOR = Color(0.85, 0.7, 0.45)
 const DAMAGE_COLOR = Color(1.0, 0.85, 0.25)
 const STORM_DAMAGE_COLOR = Color(1.0, 0.25, 0.2)
 
 # order of the badges above a tile, nearest to the tile first
 const LAYER_WORD = 0
 const LAYER_HIT = 1
-const LAYER_STORM = 2
-const LAYER_COUNT = 3
+const LAYER_STATE = 2
+const LAYER_STORM = 3
+const LAYER_COUNT = 4
 
 # marks live for one tick
 var marks = []
@@ -136,8 +141,12 @@ func show_guard(fighter):
 
 # plate, pointer and layout are filled in by layout_popups every frame
 # a badge with a hidden time is not drawn until that many seconds have passed
+func make_popup(tile, text, color, layer, hidden_time = 0.0, blink = false):
+	return {"tile": tile, "text": text, "color": color, "layer": layer, "hidden_time": hidden_time, "blink": blink, "age": 0.0, "plate": Rect2(), "pointer": false}
+
+
 func add_popup(tile, text, color, layer, hidden_time = 0.0):
-	popups.append({"tile": tile, "text": text, "color": color, "layer": layer, "hidden_time": hidden_time, "age": 0.0, "plate": Rect2(), "pointer": false})
+	popups.append(make_popup(tile, text, color, layer, hidden_time))
 
 
 func show_hit_damage(tile, amount):
@@ -152,6 +161,18 @@ func show_storm_damage(tile, amount):
 # a short word, kept to 5 letters so the badge is never wider than a tile
 func show_word(tile, word, color):
 	add_popup(tile, word, color, LAYER_WORD)
+
+
+# a blinking badge on every fighter that is stunned or finishing an action, for as long as it lasts
+# a plain step is left out, it would blink after every move
+func state_popups():
+	var list = []
+	for fighter in [fighter1, fighter2]:
+		if fighter.is_hurt():
+			list.append(make_popup(fighter.grid_position, "Stun", STUN_WORD_COLOR, LAYER_STATE, 0.0, true))
+		elif fighter.in_recovery() and fighter.current_action != "Move":
+			list.append(make_popup(fighter.grid_position, "Recov", RECOVERY_WORD_COLOR, LAYER_STATE, 0.0, true))
+	return list
 
 
 # the tiles a dash or lunge travelled over on its active tick
@@ -230,7 +251,8 @@ func show_preview(fighter, other, action_name, aim):
 
 
 func _draw():
-	layout_popups()
+	var badges = popups + state_popups()
+	layout_popups(badges)
 	draw_preview()
 
 	for mark in marks:
@@ -245,7 +267,7 @@ func _draw():
 	draw_standing_guard(fighter2)
 	draw_aim(fighter1)
 	draw_aim(fighter2)
-	draw_popups()
+	draw_popups(badges)
 
 
 # between ticks a block that will be up on the next tick stays outlined
@@ -259,12 +281,12 @@ func draw_standing_guard(fighter):
 
 # badges of one tile stack upward from its top edge, the nearest layer sits closest to the tile
 # only the lowest badge of a stack gets the pointer
-func layout_popups():
+func layout_popups(badges):
 	var cursors = {}
 	var height = POPUP_SIZE + (POPUP_PAD_Y + POPUP_BORDER) * 2.0
 
 	for layer in range(LAYER_COUNT):
-		for popup in popups:
+		for popup in badges:
 			if popup["layer"] != layer:
 				continue
 
@@ -284,9 +306,12 @@ func layout_popups():
 			cursors[tile] = top - POPUP_GAP
 
 
-func draw_popups():
-	for popup in popups:
+func draw_popups(badges):
+	var blink_on = fmod(preview_time * STATE_BLINK_RATE, 1.0) < 0.5
+	for popup in badges:
 		if popup["age"] < popup["hidden_time"]:
+			continue
+		if popup["blink"] and not blink_on:
 			continue
 		draw_popup(popup)
 
