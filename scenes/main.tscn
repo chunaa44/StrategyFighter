@@ -42,25 +42,25 @@ horizontal_alignment = 1
 
 [node name="ResultLabel" type="Label" parent="Hud" unique_id=499771258]
 offset_left = 472.0
-offset_top = 566.0
+offset_top = 640.0
 offset_right = 808.0
-offset_bottom = 602.0
+offset_bottom = 676.0
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="RestartButton" type="Button" parent="Hud" unique_id=995860708]
 visible = false
 offset_left = 208.0
-offset_top = 566.0
+offset_top = 640.0
 offset_right = 376.0
-offset_bottom = 597.0
+offset_bottom = 671.0
 text = "Play again"
 
 [node name="AdvantageLabel" type="Label" parent="Hud" unique_id=1888510805]
 offset_left = 208.0
-offset_top = 538.0
+offset_top = 552.0
 offset_right = 248.0
-offset_bottom = 554.0
+offset_bottom = 568.0
 
 [node name="P1StatusLabel" type="Label" parent="Hud" unique_id=714528059]
 offset_left = 16.0
@@ -77,9 +77,9 @@ horizontal_alignment = 2
 
 [node name="StormLabel" type="Label" parent="Hud" unique_id=123740342]
 offset_left = 608.0
-offset_top = 538.0
+offset_top = 552.0
 offset_right = 896.0
-offset_bottom = 554.0
+offset_bottom = 568.0
 horizontal_alignment = 2
 
 [node name="HelpButton" type="Button" parent="Hud" unique_id=1603464133]
@@ -114,12 +114,14 @@ script = ExtResource("3_tbgi4")
 [node name="Box" type="VBoxContainer" parent="PickScreen" unique_id=479217296]
 layout_mode = 0
 offset_left = 208.0
-offset_top = 566.0
+offset_top = 588.0
 offset_right = 848.0
-offset_bottom = 690.0
+offset_bottom = 716.0
+theme_override_constants/separation = 12
 
 [node name="TitleLabel" type="Label" parent="PickScreen/Box" unique_id=47141905]
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 
 [node name="ActionRow" type="HBoxContainer" parent="PickScreen/Box" unique_id=1766675603]
 layout_mode = 2
@@ -181,9 +183,11 @@ icon = ExtResource("11_dp3eg")
 icon_alignment = 1
 
 [node name="DescriptionLabel" type="Label" parent="PickScreen/Box" unique_id=626427630]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.78039217, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.9490196, 0.7490196, 0.2, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
 
 [node name="ConfirmButton" type="Button" parent="PickScreen/Box" unique_id=1044335580]
 layout_mode = 2
@@ -192,9 +196,9 @@ text = "Confirm"
 [node name="Wheel" type="Control" parent="PickScreen" unique_id=184932077]
 anchors_preset = 0
 offset_left = 922.0
-offset_top = 548.0
+offset_top = 596.0
 offset_right = 962.0
-offset_bottom = 588.0
+offset_bottom = 636.0
 script = ExtResource("12_0ld40")
 
 [node name="CoverLayer" type="CanvasLayer" parent="PickScreen" unique_id=2048916081]
@@ -233,9 +237,9 @@ text = "Ready"
 [node name="WheelLabel" type="Label" parent="PickScreen" unique_id=204458648]
 layout_mode = 0
 offset_left = 922.0
-offset_top = 702.0
+offset_top = 756.0
 offset_right = 1078.0
-offset_bottom = 718.0
+offset_bottom = 772.0
 theme_override_font_sizes/font_size = 12
 text = "Aim direction"
 horizontal_alignment = 1

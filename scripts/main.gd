@@ -5,6 +5,8 @@ const TICK_DELAY = 1
 const RESULT_DELAY = 1.5
 const START_TILE_1 = Vector2i(2, 2)
 const START_TILE_2 = Vector2i(6, 2)
+# the layout is built for this size and centred when the window is larger
+const DESIGN_SIZE = Vector2(1280, 800)
 
 @onready var board = $Board
 @onready var storm = $Storm
@@ -15,6 +17,9 @@ const START_TILE_2 = Vector2i(6, 2)
 
 
 func _ready():
+	get_viewport().size_changed.connect(center_layout)
+	center_layout()
+
 	fighter1.set_color(Actions.PLAYER_COLORS[0])
 	fighter2.set_color(Actions.PLAYER_COLORS[1])
 
@@ -27,6 +32,12 @@ func _ready():
 
 	reset_match()
 	ask_for_picks()
+
+
+# extra window space is split evenly around the layout
+func center_layout():
+	var extra = get_viewport_rect().size - DESIGN_SIZE
+	position = Vector2(maxf(extra.x, 0.0), maxf(extra.y, 0.0)) / 2.0
 
 
 func reset_match():

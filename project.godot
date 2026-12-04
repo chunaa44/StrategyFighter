@@ -23,7 +23,7 @@ Network="*uid://cod3vrjmh3cqh"
 [display]
 
 window/size/viewport_width=1280
-window/size/viewport_height=720
+window/size/viewport_height=800
 window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
