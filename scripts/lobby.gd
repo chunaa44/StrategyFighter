@@ -2,17 +2,15 @@ extends Control
 
 @onready var how_to_button = $Center/Card/Box/HowToButton
 @onready var how_to_play = $HowToPlay
-@onready var host_button = $Center/Card/Box/HostButton
-@onready var ip_edit = $Center/Card/Box/IpEdit
-@onready var join_button = $Center/Card/Box/JoinButton
+@onready var room_edit = $Center/Card/Box/RoomEdit
+@onready var play_button = $Center/Card/Box/PlayButton
 @onready var local_button = $Center/Card/Box/LocalButton
 @onready var status_label = $Center/Card/Box/StatusLabel
 
 
 func _ready():
 	how_to_button.pressed.connect(how_to_play.open)
-	host_button.pressed.connect(on_host_pressed)
-	join_button.pressed.connect(on_join_pressed)
+	play_button.pressed.connect(on_play_pressed)
 	local_button.pressed.connect(on_local_pressed)
 	Network.connection_failed.connect(on_connection_failed)
 
@@ -20,29 +18,21 @@ func _ready():
 	Network.status_message = ""
 
 
-func on_host_pressed():
-	var error = Network.host()
+func on_play_pressed():
+	var code = room_edit.text.strip_edges().to_upper()
+	if code == "":
+		status_label.text = "Type a room code first"
+		return
+	var error = Network.join(code)
 	if error != OK:
-		status_label.text = "Could not host, is the game already running?"
+		status_label.text = "Could not reach the server"
 		return
-	status_label.text = "Waiting for opponent...\nYour IP: " + ", ".join(Network.local_ips())
-
-
-func on_join_pressed():
-	var ip = ip_edit.text.strip_edges()
-	if ip == "":
-		status_label.text = "Type the host's IP first"
-		return
-	var error = Network.join(ip)
-	if error != OK:
-		status_label.text = "Could not connect to " + ip
-		return
-	status_label.text = "Connecting to " + ip + "..."
+	status_label.text = "Waiting for opponent in room " + code + "..."
 
 
 func on_local_pressed():
 	Network.start_local()
 
 
-func on_connection_failed():
-	status_label.text = "Could not reach the host"
+func on_connection_failed(message):
+	status_label.text = message
