@@ -34,7 +34,7 @@ const DATA = {
 	"Jab": {"damage": 15, "hitstun": 1, "range": 2, "reflect": 8, "slide": 0, "startup": 1, "active": 1, "recovery": 1, "cancel": 0},
 	"Lunge": {"damage": 40, "hitstun": 5, "range": 1, "reflect": 20, "slide": 3, "startup": 2, "active": 1, "recovery": 2, "recovery_per_tile": 1, "cancel": 2},
 	"Block": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 0, "active": 3, "recovery": 1, "cancel": 0},
-	"Grab": {"damage": 25, "hitstun": 3, "range": 1, "reflect": 0, "slide": 0, "startup": 1, "active": 1, "recovery": 2, "cancel": 0},
+	"Grab": {"damage": 30, "hitstun": 3, "range": 1, "reflect": 0, "slide": 0, "startup": 2, "active": 1, "recovery": 2, "cancel": 0},
 	"Hold": {"damage": 0, "hitstun": 0, "range": 0, "reflect": 0, "slide": 0, "startup": 0, "active": 2, "recovery": 0, "cancel": 0},
 }
 

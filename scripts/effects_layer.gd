@@ -18,11 +18,6 @@ const GUARD_INSET = 4.0
 const GUARD_WIDTH = 8.0
 const SPOT_INSET = 14.0
 
-const AIM_COLOR = Color(0.08, 0.08, 0.12)
-const AIM_TIP = 34.0
-const AIM_BASE = 16.0
-const AIM_HALF_WIDTH = 10.0
-
 const PREVIEW_FILL = 0.18
 const PREVIEW_LINE = 0.55
 const PREVIEW_PULSE_SPEED = 6.0
@@ -265,8 +260,6 @@ func _draw():
 
 	draw_standing_guard(fighter1)
 	draw_standing_guard(fighter2)
-	draw_aim(fighter1)
-	draw_aim(fighter2)
 	draw_popups(badges)
 
 
@@ -341,29 +334,6 @@ func draw_popup(popup):
 func draw_notched(rect, color, notch):
 	draw_rect(Rect2(rect.position.x + notch, rect.position.y, rect.size.x - notch * 2.0, rect.size.y), color, true)
 	draw_rect(Rect2(rect.position.x, rect.position.y + notch, rect.size.x, rect.size.y - notch * 2.0), color, true)
-
-
-# the pointer is hidden while a dash or lunge is still in startup, like the status text
-func aim_visible(fighter):
-	if fighter.current_action == "none" or fighter.is_disguised():
-		return false
-	return fighter.aim != Vector2i(0, 0)
-
-
-func aim_points(fighter):
-	var direction = Vector2(fighter.aim).normalized()
-	var side = Vector2(-direction.y, direction.x)
-	var center = board.tile_to_pixel(fighter.grid_position) + Vector2(board.TILE_SIZE, board.TILE_SIZE) / 2.0
-	var tip = center + direction * AIM_TIP
-	var base = center + direction * AIM_BASE
-	return PackedVector2Array([tip, base + side * AIM_HALF_WIDTH, base - side * AIM_HALF_WIDTH])
-
-
-# a pointer on the fighter showing where its action is aimed
-func draw_aim(fighter):
-	if not aim_visible(fighter):
-		return
-	draw_colored_polygon(aim_points(fighter), AIM_COLOR)
 
 
 # faint and pulsing so it never reads as something that is happening
