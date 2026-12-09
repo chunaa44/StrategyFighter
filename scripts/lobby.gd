@@ -13,6 +13,7 @@ func _ready():
 	play_button.pressed.connect(on_play_pressed)
 	local_button.pressed.connect(on_local_pressed)
 	Network.connection_failed.connect(on_connection_failed)
+	Network.status_changed.connect(on_status_changed)
 
 	status_label.text = Network.status_message
 	Network.status_message = ""
@@ -26,12 +27,14 @@ func on_play_pressed():
 	var error = Network.join(code)
 	if error != OK:
 		status_label.text = "Could not reach the server"
-		return
-	status_label.text = "Waiting for opponent in room " + code + "..."
 
 
 func on_local_pressed():
 	Network.start_local()
+
+
+func on_status_changed(message):
+	status_label.text = message
 
 
 func on_connection_failed(message):

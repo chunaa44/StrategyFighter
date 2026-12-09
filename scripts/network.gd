@@ -1,14 +1,18 @@
 extends Node
 
 signal connection_failed(message)
+signal status_changed(message)
 signal pick_received
 signal restart_received
 
-# ws://localhost:7777 for testing, wss://your-server-address once it is hosted
-const SERVER_URL = "ws://localhost:7777"
+const SERVER_URL = "wss://strategyfighter.onrender.com"
 const SERVER_PORT = 7777
 const LOBBY_SCENE = "res://scenes/lobby.tscn"
 const MAIN_SCENE = "res://scenes/main.tscn"
+# a sleeping host needs a minute or two to come back
+const CONNECT_LIMIT_MS = 120000
+const RETRY_DELAY = 3.0
+const HANDSHAKE_TIMEOUT = 10.0
 
 # 0 for a local game, 1 or 2 once the server has put this player in a match
 var my_player = 0
@@ -18,6 +22,10 @@ var status_message = ""
 # room this client asked for and the peer id of the opponent
 var room_code = ""
 var opponent_id = 0
+
+# retries stop at the deadline, or when the session number moves on
+var connect_deadline = 0
+var session = 0
 
 # a pick can arrive before the pick screen is ready for it, so it waits here
 var opponent_pick = {}
@@ -38,6 +46,7 @@ func _ready():
 	multiplayer.connected_to_server.connect(on_connected_to_server)
 	multiplayer.connection_failed.connect(on_connection_failed)
 	multiplayer.server_disconnected.connect(on_server_disconnected)
+	wake_server()
 
 
 func is_online():
@@ -59,15 +68,53 @@ func start_server():
 	print("Server listening on port ", port)
 
 
+# any request wakes the host, so the reply is ignored
+func wake_server():
+	var request = HTTPRequest.new()
+	add_child(request)
+	request.timeout = CONNECT_LIMIT_MS / 1000.0
+	request.request_completed.connect(func(_result, _status, _headers, _body): request.queue_free())
+	var url = SERVER_URL.replace("wss://", "https://").replace("ws://", "http://")
+	if request.request(url) != OK:
+		request.queue_free()
+
+
 func join(code):
 	close()
-	var peer = WebSocketMultiplayerPeer.new()
-	var error = peer.create_client(SERVER_URL)
-	if error != OK:
-		return error
-	multiplayer.multiplayer_peer = peer
 	room_code = code
-	return OK
+	connect_deadline = Time.get_ticks_msec() + CONNECT_LIMIT_MS
+	status_changed.emit("Connecting...")
+	var error = open_connection()
+	if error != OK:
+		close()
+	return error
+
+
+func open_connection():
+	var peer = WebSocketMultiplayerPeer.new()
+	peer.handshake_timeout = HANDSHAKE_TIMEOUT
+	var error = peer.create_client(SERVER_URL)
+	if error == OK:
+		multiplayer.multiplayer_peer = peer
+	return error
+
+
+func drop_peer():
+	var peer = multiplayer.multiplayer_peer
+	if peer is WebSocketMultiplayerPeer:
+		peer.close()
+	multiplayer.multiplayer_peer = null
+
+
+func retry_connection():
+	drop_peer()
+	status_changed.emit("Waking server, please wait...")
+	var current = session
+	await get_tree().create_timer(RETRY_DELAY).timeout
+	if current != session:
+		return
+	if open_connection() != OK:
+		fail_connection("Could not reach the server")
 
 
 func start_local():
@@ -82,10 +129,8 @@ func close():
 	opponent_id = 0
 	opponent_pick = {}
 	opponent_pick_ready = false
-	var peer = multiplayer.multiplayer_peer
-	if peer is WebSocketMultiplayerPeer:
-		peer.close()
-	multiplayer.multiplayer_peer = null
+	session += 1
+	drop_peer()
 
 
 func leave_match(message):
@@ -103,11 +148,15 @@ func fail_connection(message):
 
 
 func on_connected_to_server():
+	status_changed.emit("Waiting for opponent in room " + room_code + "...")
 	join_room.rpc_id(1, room_code)
 
 
 func on_connection_failed():
-	fail_connection.call_deferred("Could not reach the server")
+	if Time.get_ticks_msec() < connect_deadline:
+		retry_connection.call_deferred()
+	else:
+		fail_connection.call_deferred("Could not reach the server")
 
 
 func on_server_disconnected():
